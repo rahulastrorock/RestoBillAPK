@@ -150,8 +150,8 @@ public class BluetoothPrinterHelper {
 
         // Pass 1: Measure exact height required
         float measuredHeight = drawReceipt(null, order, settings, paperWidth, 8f);
-        // Add 30px bottom margin so tear bar clears footer cleanly without wasting paper
-        int totalHeight = (int) Math.ceil(measuredHeight + 30f);
+        // Add 1 blank line + bottom margin (~58px) so the receipt never ends right after the last text line
+        int totalHeight = (int) Math.ceil(measuredHeight + 58f);
 
         Bitmap bitmap = Bitmap.createBitmap(paperWidth, totalHeight, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(bitmap);
@@ -611,8 +611,10 @@ public class BluetoothPrinterHelper {
                 }
             }
 
-            // Minimal feed to tear bar (2 lines)
-            out.write(new byte[]{0x1B, 0x64, 0x02});
+            // Restore default line spacing (ESC 2) before feeding, otherwise ESC 3 0 causes ESC d to feed 0 dots
+            out.write(new byte[]{0x1B, 0x32});
+            // Feed 1 blank line to tear bar
+            out.write(new byte[]{0x1B, 0x64, 0x01});
 
             // Partial Cut command (for auto-cutter equipped thermal printers)
             out.write(new byte[]{0x1D, 0x56, 0x42, 0x00});
